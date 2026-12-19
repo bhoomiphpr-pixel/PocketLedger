@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PocketLedger — Smart Student Budget Tracker</title>
+
+  <!-- Google Fonts: Outfit, Plus Jakarta Sans, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Outfit', 'system-ui', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       1. THEME DESIGN TOKENS (Midnight Aurora + Warm Editorial Cream)
+    ========================================================================= */
+    :root,
+    [data-theme="dark"] {
+      --bg-canvas: #090B12;
+      --bg-nav: rgba(9, 11, 18, 0.72);
+      --bg-card: rgba(20, 24, 38, 0.72);
+      --bg-card-hover: rgba(26, 31, 49, 0.85);
+      --bg-card-solid: #141826;
+      --bg-subtle: rgba(255, 255, 255, 0.045);
+      --bg-input: rgba(12, 15, 26, 0.75);
+
+      --border-subtle: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --border-glow: rgba(139, 92, 246, 0.45);
+
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+
+      --accent-mint: #2EE59D;
+      --accent-violet: #8B5CF6;
+      --accent-amber: #FFB547;
+      --accent-cyan: #38BDF8;
+      --accent-coral: #FF5C8A;
+
+      --shadow-card: 0 14px 36px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --shadow-hero: 0 28px 60px -15px rgba(0, 0, 0, 0.72), 0 0 40px -10px rgba(139, 92, 246, 0.22);
+      --orb-opacity: 0.42;
+      --ring-hole: #121624;
+    }
+
+    [data-theme="light"] {
+      --bg-canvas: #F7F4EE;
+      --bg-nav: rgba(247, 244, 238, 0.82);
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --bg-card-hover: rgba(255, 255, 255, 0.98);
+      --bg-card-solid: #FFFFFF;
+      --bg-subtle: rgba(22, 24, 29, 0.045);
+      --bg-input: #F2EFE9;
+
+      --border-subtle: rgba(22, 24, 29, 0.08);
+      --border-strong: rgba(22, 24, 29, 0.16);
+      --border-glow: rgba(124, 58, 237, 0.35);
+
+      --text-primary: #16181D;
+      --text-secondary: #525866;
+      --text-muted: #868C98;
+
+      --accent-mint: #059669;
+      --accent-violet: #7C3AED;
+      --accent-amber: #D97706;
+      --accent-cyan: #0284C7;
+      --accent-coral: #E11D48;
+
+      --shadow-card: 0 10px 30px -8px rgba(22, 24, 29, 0.07), 0 1px 3px rgba(22, 24, 29, 0.04);
+      --shadow-hero: 0 24px 50px -12px rgba(22, 24, 29, 0.14), 0 8px 24px -8px rgba(124, 58, 237, 0.12);
+      --orb-opacity: 0.22;
+      --ring-hole: #FFFFFF;
+    }
+
+    /* =========================================================================
+       2. BASE STYLES & AURORA BACKGROUND
+    ========================================================================= */
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Animated Floating Aurora Blobs */
+    .aurora-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .aurora-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(90px);
+      opacity: var(--orb-opacity);
+      transition: opacity 0.5s ease;
+      will-change: transform;
+    }
+
+    .orb-1 {
+      width: 460px;
+      height: 460px;
+      background: radial-gradient(circle, #8B5CF6 0%, transparent 70%);
+      top: -120px;
+      left: -80px;
+      animation: driftOrb1 16s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 420px;
+      height: 420px;
+      background: radial-gradient(circle, #2EE59D 0%, transparent 70%);
+      top: 10%;
+      right: -110px;
+      animation: driftOrb2 20s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, #FF5C8A 0%, transparent 70%);
+      bottom: -140px;
+      left: 32%;
+      animation: driftOrb3 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes driftOrb1 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(60px, 45px) scale(1.15); }
+    }
+    @keyframes driftOrb2 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-55px, 65px) scale(1.12); }
+    }
+    @keyframes driftOrb3 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(45px, -50px) scale(1.1); }
+    }
+
+    /* =========================================================================
+       3. GLASSMORPHIC CARDS & 3D TILT HERO
+    ========================================================================= */
+    .glass-nav {
+      background: var(--bg-nav);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.3s ease,
+                  background-color 0.4s ease;
+    }
+
+    .glass-card-interactive:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-glow);
+      background: var(--bg-card-hover);
+    }
+
+    /* 3D Mouse-Tilt Hero Card */
+    .hero-tilt-wrapper {
+      perspective: 1100px;
+    }
+
+    .hero-tilt-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      background: var(--bg-card);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-hero);
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 0.18s ease-out, box-shadow 0.35s ease, background-color 0.4s ease;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .hero-spotlight {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 30%),
+        rgba(139, 92, 246, 0.18),
+        rgba(46, 229, 157, 0.08) 40%,
+        transparent 70%
+      );
+      opacity: var(--spot-opacity, 0.75);
+      transition: opacity 0.3s ease;
+    }
+
+    /* =========================================================================
+       4. LIQUID-SHIMMER PROGRESS BARS & CONIC RING
+    ========================================================================= */
+    .progress-track {
+      background: var(--bg-subtle);
+      border-radius: 9999px;
+      position: relative;
+      overflow: visible;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+      position: relative;
+      overflow: hidden;
+      transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s ease;
+    }
+
+    .progress-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.38) 50%,
+        transparent 100%
+      );
+      transform: translateX(-100%);
+      animation: liquidShimmer 2.6s infinite;
+    }
+
+    @keyframes liquidShimmer {
+      100% { transform: translateX(100%); }
+    }
+
+    /* Glowing Leading Tip */
+    .progress-tip {
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 14px 3px var(--tip-glow, rgba(46, 229, 157, 0.85));
+      transition: left 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    /* Pure CSS Conic-Gradient Spending Ring */
+    .conic-ring {
+      width: 176px;
+      height: 176px;
+      border-radius: 9999px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 32px -8px rgba(139, 92, 246, 0.25);
+    }
+
+    .conic-ring:hover {
+      transform: scale(1.03);
+    }
+
+    .conic-ring-hole {
+      width: 122px;
+      height: 122px;
+      border-radius: 9999px;
+      background: var(--ring-hole);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.15);
+      transition: background-color 0.4s ease;
+    }
+
+    /* =========================================================================
+       5. INTERACTIVE FANNED "STUDENT MONEY PULSE" CAROUSEL
+    ========================================================================= */
+    .pulse-stage {
+      position: relative;
+      height: 172px;
+      perspective: 1000px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pulse-card {
+      position: absolute;
+      width: 84%;
+      max-width: 340px;
+      padding: 18px 20px;
+      border-radius: 22px;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.45s ease,
+                  border-color 0.3s ease,
+                  box-shadow 0.4s ease;
+    }
+
+    .pulse-card[data-pos="center"] {
+      z-index: 30;
+      opacity: 1;
+      transform: translateX(0) translateY(0) scale(1) rotate(0deg);
+      border-color: var(--border-glow);
+    }
+
+    .pulse-card[data-pos="left"] {
+      z-index: 20;
+      opacity: 0.62;
+      transform: translateX(-24%) translateY(10px) scale(0.88) rotate(-5.5deg);
+    }
+
+    .pulse-card[data-pos="right"] {
+      z-index: 20;
+      opacity: 0.62;
+      transform: translateX(24%) translateY(10px) scale(0.88) rotate(5.5deg);
+    }
+
+    .pulse-card[data-pos="left"]:hover,
+    .pulse-card[data-pos="right"]:hover {
+      opacity: 0.9;
+    }
+
+    /* =========================================================================
+       6. STAGGERED ENTRANCE, TACTILE BUTTONS, TOASTS & CONFETTI
+    ========================================================================= */
+    @keyframes springIn {
+      from {
+        opacity: 0;
+        transform: translateY(22px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-in {
+      opacity: 0;
+      animation: springIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .stagger-1 { animation-delay: 0.05s; }
+    .stagger-2 { animation-delay: 0.13s; }
+    .stagger-3 { animation-delay: 0.21s; }
+    .stagger-4 { animation-delay: 0.29s; }
+    .stagger-5 { animation-delay: 0.37s; }
+
+    .btn-tactile {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .btn-tactile:active {
+      transform: scale(0.96);
+    }
+
+    /* Shimmering Primary CTA */
+    .btn-primary-glow {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #8B5CF6 0%, #6366F1 55%, #2EE59D 140%);
+      box-shadow: 0 10px 28px -6px rgba(139, 92, 246, 0.55);
+    }
+
+    .btn-primary-glow::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.28) 50%, transparent 75%);
+      transform: translateX(-100%);
+      transition: transform 0.65s ease;
+    }
+
+    .btn-primary-glow:hover::before {
+      transform: translateX(100%);
+    }
+
+    /* New Expense Slide-In & Delete Collapse */
+    @keyframes txSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-14px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .tx-new {
+      animation: txSlideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .tx-removing {
+      opacity: 0 !important;
+      transform: translateX(24px) scale(0.95) !important;
+      max-height: 0 !important;
+      margin: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      overflow: hidden;
+      transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    /* Form Error Shake */
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake-error {
+      animation: shakeX 0.38s ease-in-out;
+    }
+
+    /* Category Card Pulse */
+    @keyframes catPulse {
+      0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.5); }
+      75% { box-shadow: 0 0 0 14px rgba(139, 92, 246, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); }
+    }
+    .cat-pulse {
+      animation: catPulse 0.85s ease-out;
+    }
+
+    /* Custom Inputs */
+    .fintech-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+    .fintech-input:focus {
+      outline: none;
+      border-color: var(--accent-violet);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
+    }
+
+    /* Custom Scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 9999px;
+    }
+
+    /* Micro-Confetti Particle */
+    .confetti-dot {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 9999;
+      will-change: transform, opacity;
+    }
+
+    /* Toast Animations */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toastOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(10px) scale(0.94); }
+    }
+    .toast-enter { animation: toastIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .toast-leave { animation: toastOut 0.28s ease forwards; }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-violet-500/30">
+
+  <!-- Animated Ambient Aurora Background -->
+  <div class="aurora-layer" aria-hidden="true">
+    <div class="aurora-orb orb-1"></div>
+    <div class="aurora-orb orb-2"></div>
+    <div class="aurora-orb orb-3"></div>
+  </div>
+
+  <!-- =========================================================================
+       TOP GLASSMORPHIC STICKY NAVBAR
+  ========================================================================= -->
+  <nav class="glass-nav sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-500 via-indigo-500 to-emerald-400 p-[1.5px] shrink-0 shadow-lg shadow-violet-500/25">
+          <div class="w-full h-full rounded-[14.5px] bg-[#0F1322] flex items-center justify-center text-white">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="4" stroke="url(#logoGrad)" stroke-width="2.1" />
+              <path d="M15 10.5H21V13.5H15C14.17 13.5 13.5 12.83 13.5 12C13.5 11.17 14.17 10.5 15 10.5Z" fill="#2EE59D" />
+              <path d="M7 9.5H11" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" />
+              <defs>
+                <linearGradient id="logoGrad" x1="3" y1="5" x2="21" y2="19" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#8B5CF6" />
+                  <stop offset="1" stop-color="#2EE59D" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight" style="color: var(--text-primary)">PocketLedger</span>
+            <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+              style="background: rgba(139, 92, 246, 0.14); color: var(--accent-violet); border-color: rgba(139, 92, 246, 0.28);">
+              Student Edition
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Mini Remaining Balance Pill (Center on Desktop) -->
+      <div class="hidden lg:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border"
+        style="background: var(--bg-subtle); border-color: var(--border-subtle);">
+        <span class="w-2 h-2 rounded-full animate-pulse" style="background: var(--accent-mint);"></span>
+        <span class="text-xs font-medium" style="color: var(--text-secondary);">Left:</span>
+        <span id="nav-mini-balance" class="font-mono-num text-xs font-bold" style="color: var(--accent-mint);">₹0</span>
+      </div>
+
+      <!-- Utility Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Currency Switcher -->
+        <div class="inline-flex items-center rounded-xl p-1 border" style="background: var(--bg-subtle); border-color: var(--border-subtle);" role="group" aria-label="Currency">
+          <button id="btn-inr" type="button" onclick="setCurrency('INR')"
+            class="btn-tactile px-2.5 py-1 rounded-lg text-xs font-bold transition-all">
+            ₹
+          </button>
+          <button id="btn-usd" type="button" onclick="setCurrency('USD')"
+            class="btn-tactile px-2.5 py-1 rounded-lg text-xs font-bold transition-all">
+            $
+          </button>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button id="btn-theme" type="button" onclick="toggleTheme()" title="Switch Theme (Midnight Aurora / Warm Cream)"
+          class="btn-tactile w-9 h-9 rounded-xl border flex items-center justify-center"
+          style="background: var(--bg-subtle); border-color: var(--border-subtle); color: var(--text-primary);">
+          <span id="theme-icon"></span>
+        </button>
+
+        <!-- Edit Budget -->
+        <button type="button" onclick="openBudgetModal()"
+          class="btn-tactile inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border"
+          style="background: var(--bg-subtle); border-color: var(--border-subtle); color: var(--text-primary);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+          <span class="hidden sm:inline">Edit Budget</span>
+        </button>
+
+        <!-- Reset Demo -->
+        <button type="button" onclick="resetDemo()" title="Reset sample data"
+          class="btn-tactile w-9 h-9 sm:w-auto sm:px-3 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-semibold"
+          style="background: var(--bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+          </svg>
+          <span class="hidden md:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- =========================================================================
+       MAIN DASHBOARD CONTAINER
+  ========================================================================= -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
+
+    <!-- PERSONALIZED HERO GREETING -->
+    <header class="animate-in stagger-1 flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+      <div>
+        <div class="inline-flex items-center gap-2 text-xs font-semibold mb-1.5" style="color: var(--accent-violet);">
+          <span id="time-greeting-pill">Good Afternoon</span>
+          <span style="color: var(--text-muted);">•</span>
+          <span id="current-month-label" style="color: var(--text-secondary);">December 2026</span>
+        </div>
+        <h1 class="font-display font-extrabold text-2xl sm:text-4xl tracking-tight leading-tight">
+          Hey, Student! Here's your money snapshot.
+        </h1>
+      </div>
+
+      <!-- Live Vibe / Status Badge -->
+      <div id="vibe-badge" class="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border">
+        <span class="w-2 h-2 rounded-full animate-pulse"></span>
+        <span>Chilling · On Track</span>
+      </div>
+    </header>
+
+    <!-- =========================================================================
+         SECTION A: MONTHLY BUDGET OVERVIEW (BENTO HERO GRID)
+    ========================================================================= -->
+    <section aria-label="Monthly Budget Overview" class="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-8">
+
+      <!-- 1. 3D-TILT REMAINING BALANCE HERO CARD -->
+      <div class="hero-tilt-wrapper lg:col-span-7 animate-in stagger-2">
+        <div id="hero-tilt-card" class="hero-tilt-card p-6 sm:p-8 h-full flex flex-col justify-between">
+          <div class="hero-spotlight" aria-hidden="true"></div>
+
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-xs font-semibold uppercase tracking-widest" style="color: var(--text-secondary);">
+                Remaining Balance
+              </span>
+              <span id="days-left-chip" class="px-3 py-1 rounded-full text-[11px] font-semibold border"
+                style="background: var(--bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">
+                12 days left
+              </span>
+            </div>
+
+            <!-- Huge Animated Balance -->
+            <div id="hero-remaining" class="font-display font-extrabold text-4xl sm:text-6xl tracking-tight mt-2.5 font-mono-num"
+              style="color: var(--accent-mint);">
+              ₹0
+            </div>
+
+            <!-- Side-by-side Pocket Money & Total Spent Pills -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
+              <div class="p-3.5 rounded-2xl border" style="background: var(--bg-subtle); border-color: var(--border-subtle);">
+                <p class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Pocket Money</p>
+                <p id="kpi-budget" class="font-mono-num font-bold text-lg sm:text-xl mt-1">₹10,000</p>
+              </div>
+              <div class="p-3.5 rounded-2xl border" style="background: var(--bg-subtle); border-color: var(--border-subtle);">
+                <p class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Total Spent</p>
+                <p id="kpi-spent" class="font-mono-num font-bold text-lg sm:text-xl mt-1" style="color: var(--accent-coral);">₹0</p>
+              </div>
+              <div class="p-3.5 rounded-2xl border" style="background: var(--bg-subtle); border-color: var(--border-subtle);">
+                <p class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Safe / Day</p>
+                <p id="safe-daily-spend" class="font-mono-num font-bold text-lg sm:text-xl mt-1" style="color: var(--accent-cyan);">₹0</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Animated Gradient Budget Progress Bar with Glowing Tip -->
+          <div class="relative z-10 mt-7 pt-5 border-t" style="border-color: var(--border-subtle);">
+            <div class="flex items-center justify-between text-xs font-semibold mb-2.5">
+              <span style="color: var(--text-secondary);">Monthly Budget Used</span>
+              <span id="main-progress-pct" class="font-mono-num font-bold">0%</span>
+            </div>
+            <div class="progress-track h-3.5 w-full">
+              <div id="main-progress-bar" class="progress-fill" style="width: 0%;"></div>
+              <div id="main-progress-tip" class="progress-tip" style="left: 0%; opacity: 0;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. COMPANION SPENDING BREAKDOWN CARD (PURE CSS CONIC RING) -->
+      <div class="lg:col-span-5 glass-card p-6 flex flex-col justify-between animate-in stagger-3">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-display font-bold text-lg">Spending Breakdown</h2>
+            <p class="text-xs" style="color: var(--text-secondary);">Live category proportions</p>
+          </div>
+          <span id="ring-tx-count" class="text-xs font-mono-num font-semibold px-2.5 py-1 rounded-full border"
+            style="background: var(--bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">
+            0 txns
+          </span>
+        </div>
+
+        <!-- Conic Ring + Interactive Legend -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-6 my-2">
+          <!-- Pure CSS Conic-Gradient Donut -->
+          <div id="conic-ring" class="conic-ring shrink-0" style="background: conic-gradient(var(--bg-subtle) 0deg 360deg);">
+            <div class="conic-ring-hole text-center px-2">
+              <span id="ring-center-label" class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Total Spent</span>
+              <span id="ring-center-value" class="font-mono-num font-bold text-base sm:text-lg mt-0.5">₹0</span>
+            </div>
+          </div>
+
+          <!-- Interactive Category Legend -->
+          <div id="ring-legend" class="w-full space-y-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Stacked Horizontal CSS Breakdown Bar -->
+        <div class="mt-5 pt-4 border-t" style="border-color: var(--border-subtle);">
+          <div id="stacked-bar" class="h-2.5 w-full rounded-full overflow-hidden flex gap-0.5" style="background: var(--bg-subtle);">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. INTERACTIVE FANNED "STUDENT MONEY PULSE" INSIGHT CAROUSEL -->
+      <div class="lg:col-span-12 glass-card p-5 sm:p-6 animate-in stagger-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl flex items-center justify-center"
+              style="background: rgba(139, 92, 246, 0.16); color: var(--accent-violet);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+              </svg>
+            </span>
+            <div>
+              <h2 class="font-display font-bold text-base sm:text-lg leading-tight">Student Money Pulse</h2>
+              <p class="text-xs" style="color: var(--text-secondary);">Click any fanned card to shift focus & explore live insights</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="rotatePulse(-1)" aria-label="Previous insight"
+              class="btn-tactile w-8 h-8 rounded-xl border flex items-center justify-center"
+              style="background: var(--bg-subtle); border-color: var(--border-subtle); color: var(--text-primary);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+            </button>
+            <button type="button" onclick="rotatePulse(1)" aria-label="Next insight"
+              class="btn-tactile w-8 h-8 rounded-xl border flex items-center justify-center"
+              style="background: var(--bg-subtle); border-color: var(--border-subtle); color: var(--text-primary);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="pulse-stage" class="pulse-stage">
+          <!-- 3 Fanned Insight Cards rendered dynamically -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =========================================================================
+         SECTION B: CATEGORY SPENDING (4 AESTHETIC CARDS)
+    ========================================================================= -->
+    <section aria-label="Category Spending" class="animate-in stagger-4 mb-8">
+      <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
+        <div>
+          <h2 class="font-display font-extrabold text-xl sm:text-2xl tracking-tight">Category Spending</h2>
+          <p class="text-xs sm:text-sm" style="color: var(--text-secondary);">Tap any category to filter your recent expenses below.</p>
+        </div>
+        <button id="clear-cat-filter-btn" type="button" onclick="setFilter('All')"
+          class="hidden btn-tactile text-xs font-bold px-3 py-1.5 rounded-full"
+          style="background: rgba(139, 92, 246, 0.16); color: var(--accent-violet);">
+          Clear Filter ✕
+        </button>
+      </div>
+
+      <div id="category-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- 4 Category Cards rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         SECTION C & D: INTERACTIVE WORKSPACE (ADD EXPENSE + RECENT EXPENSES)
+    ========================================================================= -->
+    <section id="workspace-section" aria-label="Add Expense and Recent Expenses" class="animate-in stagger-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- SECTION D: ADD EXPENSE PANEL -->
+      <div class="lg:col-span-5 glass-card p-5 sm:p-6 lg:sticky lg:top-24">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-display font-extrabold text-xl tracking-tight">Add Expense</h2>
+            <p class="text-xs" style="color: var(--text-secondary);">Log a purchase in one tap or enter custom details</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center"
+            style="background: rgba(139, 92, 246, 0.16); color: var(--accent-violet);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- 1-Click Student Quick-Add Chips -->
+        <div class="mb-5">
+          <p class="text-[11px] font-bold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">Quick-Add Student Chips</p>
+          <div id="quick-presets" class="flex flex-wrap gap-2">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Expense Form -->
+        <form id="expense-form" novalidate class="space-y-4">
+          <div>
+            <label for="exp-name" class="block text-xs font-semibold mb-1.5">Expense Name</label>
+            <input id="exp-name" type="text" placeholder="e.g., Canteen Cold Coffee" autocomplete="off"
+              class="fintech-input w-full px-3.5 py-2.5 rounded-xl text-sm" />
+            <p id="err-name" class="text-xs font-medium mt-1 hidden" style="color: var(--accent-coral);"></p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="exp-amount" class="block text-xs font-semibold mb-1.5">Amount</label>
+              <div class="relative">
+                <span id="form-currency-prefix" class="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono-num text-sm font-bold" style="color: var(--text-secondary);">₹</span>
+                <input id="exp-amount" type="number" step="any" min="0" placeholder="0"
+                  class="fintech-input font-mono-num w-full pl-8 pr-3.5 py-2.5 rounded-xl text-sm font-semibold" />
+              </div>
+              <p id="err-amount" class="text-xs font-medium mt-1 hidden" style="color: var(--accent-coral);"></p>
+            </div>
+
+            <div>
+              <label for="exp-date" class="block text-xs font-semibold mb-1.5">Date</label>
+              <input id="exp-date" type="date"
+                class="fintech-input w-full px-3.5 py-2.5 rounded-xl text-sm" />
+              <p id="err-date" class="text-xs font-medium mt-1 hidden" style="color: var(--accent-coral);"></p>
+            </div>
+          </div>
+
+          <!-- Visual Category Selector Pills -->
+          <div>
+            <span class="block text-xs font-semibold mb-1.5">Category</span>
+            <div id="category-selector" class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Expense category">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <button id="btn-submit-expense" type="submit"
+            class="btn-tactile btn-primary-glow w-full py-3.5 px-5 rounded-xl font-display font-bold text-sm text-white flex items-center justify-center gap-2 mt-2">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Add Expense</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- SECTION C: RECENT EXPENSES FEED -->
+      <div class="lg:col-span-7 glass-card p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-display font-extrabold text-xl tracking-tight">Recent Expenses</h2>
+            <p class="text-xs" style="color: var(--text-secondary);">Search, filter, or undo deleted transactions</p>
+          </div>
+          <span id="filtered-total-pill" class="self-start sm:self-auto font-mono-num text-xs font-bold px-3 py-1.5 rounded-full border"
+            style="background: var(--bg-subtle); border-color: var(--border-subtle);">
+            Showing: ₹0
+          </span>
+        </div>
+
+        <!-- Live Search Bar -->
+        <div class="relative mb-3.5">
+          <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);">
+            <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input id="search-input" type="text" placeholder="Search canteen, metro, books..." autocomplete="off"
+            class="fintech-input w-full pl-10 pr-4 py-2.5 rounded-xl text-sm" />
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="filter-pills" class="flex items-center gap-2 overflow-x-auto pb-2 mb-4 custom-scroll" role="tablist" aria-label="Filter expenses">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Transaction List -->
+        <div id="expense-list" class="space-y-2.5 max-h-[500px] overflow-y-auto custom-scroll pr-1">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-12 pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-2 text-xs"
+      style="border-color: var(--border-subtle); color: var(--text-muted);">
+      <p><strong style="color: var(--text-secondary);">PocketLedger</strong> — Smart Student Budget Tracker.</p>
+      <p>Fictional sample data • 100% client-side, zero external chart libraries.</p>
+    </footer>
+  </main>
+
+  <!-- =========================================================================
+       EDIT MONTHLY BUDGET & ALLOCATIONS MODAL
+  ========================================================================= -->
+  <div id="budget-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+    <div class="glass-card max-w-md w-full p-6 shadow-2xl animate-in" style="background: var(--bg-card-solid);">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-display font-extrabold text-lg">Edit Monthly Budget</h3>
+          <p class="text-xs" style="color: var(--text-secondary);">Adjust total pocket money or fine-tune categories.</p>
+        </div>
+        <button type="button" onclick="closeBudgetModal()"
+          class="w-8 h-8 rounded-xl flex items-center justify-center"
+          style="background: var(--bg-subtle); color: var(--text-secondary);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="budget-form" class="space-y-4">
+        <!-- Total Monthly Pocket Money -->
+        <div>
+          <label for="modal-budget-total" class="block text-xs font-semibold mb-1.5">Total Monthly Pocket Money</label>
+          <div class="relative">
+            <span id="modal-currency-prefix" class="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono-num text-sm font-bold" style="color: var(--text-secondary);">₹</span>
+            <input id="modal-budget-total" type="number" min="1" step="any"
+              class="fintech-input font-mono-num w-full pl-8 pr-4 py-2.5 rounded-xl text-base font-bold" />
+          </div>
+        </div>
+
+        <!-- Individual Category Allocations -->
+        <div class="pt-2 border-t" style="border-color: var(--border-subtle);">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold" style="color: var(--text-secondary);">Category Allocations</span>
+            <span id="modal-alloc-sum" class="font-mono-num text-[11px] font-bold" style="color: var(--accent-mint);">Matches Total</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="alloc-Food" class="block text-[11px] font-semibold mb-1" style="color: var(--accent-amber);">Food</label>
+              <input id="alloc-Food" type="number" min="0" step="any" class="fintech-input font-mono-num w-full px-3 py-2 rounded-xl text-xs font-bold" />
+            </div>
+            <div>
+              <label for="alloc-Travel" class="block text-[11px] font-semibold mb-1" style="color: var(--accent-cyan);">Travel</label>
+              <input id="alloc-Travel" type="number" min="0" step="any" class="fintech-input font-mono-num w-full px-3 py-2 rounded-xl text-xs font-bold" />
+            </div>
+            <div>
+              <label for="alloc-Study" class="block text-[11px] font-semibold mb-1" style="color: var(--accent-violet);">Study</label>
+              <input id="alloc-Study" type="number" min="0" step="any" class="fintech-input font-mono-num w-full px-3 py-2 rounded-xl text-xs font-bold" />
+            </div>
+            <div>
+              <label for="alloc-Fun" class="block text-[11px] font-semibold mb-1" style="color: var(--accent-coral);">Fun</label>
+              <input id="alloc-Fun" type="number" min="0" step="any" class="fintech-input font-mono-num w-full px-3 py-2 rounded-xl text-xs font-bold" />
+            </div>
+          </div>
+          <p id="err-budget" class="text-xs font-medium mt-2 hidden" style="color: var(--accent-coral);"></p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeBudgetModal()"
+            class="btn-tactile px-4 py-2.5 rounded-xl text-xs font-semibold"
+            style="color: var(--text-secondary);">
+            Cancel
+          </button>
+          <button type="submit"
+            class="btn-tactile btn-primary-glow px-5 py-2.5 rounded-xl text-xs font-bold text-white">
+            Save Budget
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FLOATING TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100%-2.5rem)] sm:w-auto pointer-events-none"></div>
+
+  <!-- =========================================================================
+       APPLICATION ENGINE (Vanilla JS)
+  ========================================================================= -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. CATEGORY METADATA & CONFIG
+    // -------------------------------------------------------------------------
+    const CATEGORIES = {
+      Food: {
+        name: 'Food',
+        cssVar: '--accent-amber',
+        hexDark: '#FFB547',
+        hexLight: '#D97706',
+        tint: 'rgba(255, 181, 71, 0.15)',
+        icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>`
+      },
+      Travel: {
+        name: 'Travel',
+        cssVar: '--accent-cyan',
+        hexDark: '#38BDF8',
+        hexLight: '#0284C7',
+        tint: 'rgba(56, 189, 248, 0.15)',
+        icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="3"/><path d="M3 10h18"/><path d="M7 20l1.5-4"/><path d="M17 20l-1.5-4"/><circle cx="7.5" cy="13.5" r="0.8" fill="currentColor"/><circle cx="16.5" cy="13.5" r="0.8" fill="currentColor"/></svg>`
+      },
+      Study: {
+        name: 'Study',
+        cssVar: '--accent-violet',
+        hexDark: '#8B5CF6',
+        hexLight: '#7C3AED',
+        tint: 'rgba(139, 92, 246, 0.15)',
+        icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`
+      },
+      Fun: {
+        name: 'Fun',
+        cssVar: '--accent-coral',
+        hexDark: '#FF5C8A',
+        hexLight: '#E11D48',
+        tint: 'rgba(255, 92, 138, 0.15)',
+        icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="11" r="0.8" fill="currentColor"/><circle cx="17.5" cy="13" r="0.8" fill="currentColor"/></svg>`
+      }
+    };
+
+    const CURRENCY_CONFIG = {
+      INR: { symbol: '₹', locale: 'en-IN', rate: 1 },
+      USD: { symbol: '$', locale: 'en-US', rate: 0.012 }
+    };
+
+    const QUICK_PRESETS = [
+      { name: 'Chai & Samosa', amountINR: 45, category: 'Food' },
+      { name: 'Campus Auto', amountINR: 60, category: 'Travel' },
+      { name: 'Lab Printout', amountINR: 80, category: 'Study' },
+      { name: 'Cold Coffee', amountINR: 150, category: 'Food' },
+      { name: 'Movie Ticket', amountINR: 280, category: 'Fun' }
+    ];
+
+    function getRelativeDate(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return d.toISOString().split('T')[0];
+    }
+
+    function getInitialExpenses() {
+      return [
+        { id: 'tx-1', name: 'Canteen Masala Dosa & Chai', category: 'Food', amountINR: 120, date: getRelativeDate(0) },
+        { id: 'tx-2', name: 'Metro Smart Card Recharge', category: 'Travel', amountINR: 500, date: getRelativeDate(1) },
+        { id: 'tx-3', name: 'Engineering Lab Manual & Notes', category: 'Study', amountINR: 440, date: getRelativeDate(2) },
+        { id: 'tx-4', name: 'Late-Night Pizza Split', category: 'Food', amountINR: 650, date: getRelativeDate(3) },
+        { id: 'tx-5', name: 'Weekend IMAX Movie & Popcorn', category: 'Fun', amountINR: 580, date: getRelativeDate(4) },
+        { id: 'tx-6', name: 'Campus Auto to Railway Station', category: 'Travel', amountINR: 160, date: getRelativeDate(5) },
+        { id: 'tx-7', name: 'Photocopy & Spiral Binding', category: 'Study', amountINR: 230, date: getRelativeDate(6) },
+        { id: 'tx-8', name: 'Hostel Midnight Cold Coffee', category: 'Food', amountINR: 180, date: getRelativeDate(7) }
+      ];
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. APPLICATION STATE
+    // -------------------------------------------------------------------------
+    let state = {
+      theme: 'dark',
+      currency: 'INR',
+      allocationsINR: {
+        Food: 3500,
+        Travel: 2000,
+        Study: 2500,
+        Fun: 2000
+      },
+      expenses: getInitialExpenses(),
+      activeFilter: 'All',
+      searchQuery: '',
+      selectedFormCategory: 'Food',
+      pulseActiveIndex: 0,
+      lastAddedId: null,
+      lastDeleted: null,
+      prevNums: { remaining: 0, budget: 0, spent: 0, daily: 0 }
+    };
+
+    function getTotalBudgetINR() {
+      return Object.values(state.allocationsINR).reduce((a, b) => a + b, 0);
+    }
+
+    function getCatHex(catKey) {
+      return state.theme === 'dark' ? CATEGORIES[catKey].hexDark : CATEGORIES[catKey].hexLight;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. FORMATTING, ROLLING NUMBERS & CONFETTI
+    // -------------------------------------------------------------------------
+    function toDisplayVal(amountINR) {
+      const val = amountINR * CURRENCY_CONFIG[state.currency].rate;
+      return state.currency === 'INR' ? Math.round(val) : Math.round(val * 100) / 100;
+    }
+
+    function formatMoney(amountINR) {
+      const cfg = CURRENCY_CONFIG[state.currency];
+      const val = toDisplayVal(amountINR);
+      const isNeg = val < 0;
+      const formatted = Math.abs(val).toLocaleString(cfg.locale, {
+        minimumFractionDigits: state.currency === 'USD' ? 2 : 0,
+        maximumFractionDigits: state.currency === 'USD' ? 2 : 0
+      });
+      return `${isNeg ? '-' : ''}${cfg.symbol}${formatted}`;
+    }
+
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return '';
+      if (dateStr === getRelativeDate(0)) return 'Today';
+      if (dateStr === getRelativeDate(1)) return 'Yesterday';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    function animateMoney(el, fromINR, toINR, duration = 520) {
+      const start = performance.now();
+      function frame(now) {
+        const t = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = formatMoney(fromINR + (toINR - fromINR) * eased);
+        if (t < 1) requestAnimationFrame(frame);
+        else el.textContent = formatMoney(toINR);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function spawnConfetti(originEl) {
+      const rect = originEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const colors = ['#2EE59D', '#8B5CF6', '#FFB547', '#38BDF8', '#FF5C8A'];
+
+      for (let i = 0; i < 22; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'confetti-dot';
+        dot.style.left = `${cx}px`;
+        dot.style.top = `${cy}px`;
+        dot.style.backgroundColor = colors[i % colors.length];
+        document.body.appendChild(dot);
+
+        const angle = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.4;
+        const speed = 55 + Math.random() * 95;
+        const dx = Math.cos(angle) * speed;
+        const dy = Math.sin(angle) * speed - 40;
+        const rot = (Math.random() - 0.5) * 360;
+
+        dot.animate([
+          { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${dx}px, ${dy + 55}px) scale(0.3) rotate(${rot}deg)`, opacity: 0 }
+        ], {
+          duration: 680 + Math.random() * 240,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+        }).onfinish = () => dot.remove();
+      }
+    }
+
+    // Floating Glassmorphic Toast with Optional Undo Action
+    function showToast(message, type = 'success', undoAction = null) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colorMap = {
+        success: 'var(--accent-mint)',
+        warning: 'var(--accent-amber)',
+        error: 'var(--accent-coral)',
+        info: 'var(--accent-cyan)'
+      };
+      const accent = colorMap[type] || colorMap.success;
+
+      toast.className = 'toast-enter pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border shadow-2xl text-xs sm:text-sm font-medium backdrop-blur-xl';
+      toast.style.background = 'var(--bg-card-solid)';
+      toast.style.borderColor = 'var(--border-strong)';
+      toast.style.color = 'var(--text-primary)';
+
+      toast.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${accent}; box-shadow: 0 0 10px ${accent};"></span>
+          <span>${message}</span>
+        </div>
+        ${undoAction ? `<button type="button" class="toast-undo-btn btn-tactile px-2.5 py-1 rounded-lg text-xs font-bold shrink-0" style="background: rgba(139, 92, 246, 0.18); color: var(--accent-violet);">Undo</button>` : ''}
+      `;
+
+      if (undoAction) {
+        toast.querySelector('.toast-undo-btn').addEventListener('click', () => {
+          undoAction();
+          toast.remove();
+        });
+      }
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (!toast.isConnected) return;
+        toast.classList.replace('toast-enter', 'toast-leave');
+        setTimeout(() => toast.remove(), 280);
+      }, undoAction ? 4200 : 2800);
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. METRICS CALCULATION
+    // -------------------------------------------------------------------------
+    function computeMetrics() {
+      const totalBudgetINR = getTotalBudgetINR();
+      const totalSpentINR = state.expenses.reduce((s, e) => s + e.amountINR, 0);
+      const remainingINR = totalBudgetINR - totalSpentINR;
+      const spentPct = totalBudgetINR > 0 ? (totalSpentINR / totalBudgetINR) * 100 : 0;
+
+      const now = new Date();
+      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const daysLeft = Math.max(1, lastDay - now.getDate() + 1);
+      const safeDailyINR = Math.max(0, remainingINR / daysLeft);
+
+      const byCat = {};
+      Object.keys(CATEGORIES).forEach(k => {
+        const allocatedINR = state.allocationsINR[k];
+        const spentINR = state.expenses.filter(e => e.category === k).reduce((s, e) => s + e.amountINR, 0);
+        byCat[k] = {
+          allocatedINR,
+          spentINR,
+          remainingINR: allocatedINR - spentINR,
+          pctOfAlloc: allocatedINR > 0 ? (spentINR / allocatedINR) * 100 : 0,
+          shareOfTotal: totalSpentINR > 0 ? (spentINR / totalSpentINR) * 100 : 0
+        };
+      });
+
+      return { totalBudgetINR, totalSpentINR, remainingINR, spentPct, daysLeft, safeDailyINR, byCat };
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. RENDER FUNCTIONS
+    // -------------------------------------------------------------------------
+    function renderAll(pulseCategory = null) {
+      const m = computeMetrics();
+      renderHero(m);
+      renderConicBreakdown(m);
+      renderPulseCards(m);
+      renderCategoryCards(m, pulseCategory);
+      renderQuickPresets();
+      renderFormCategorySelector();
+      renderFilterPills();
+      renderExpenseList();
+      renderChromeUI();
+    }
+
+    function renderHero(m) {
+      animateMoney(document.getElementById('hero-remaining'), state.prevNums.remaining, m.remainingINR);
+      animateMoney(document.getElementById('kpi-budget'), state.prevNums.budget, m.totalBudgetINR);
+      animateMoney(document.getElementById('kpi-spent'), state.prevNums.spent, m.totalSpentINR);
+      animateMoney(document.getElementById('safe-daily-spend'), state.prevNums.daily, m.safeDailyINR);
+      document.getElementById('nav-mini-balance').textContent = formatMoney(m.remainingINR);
+
+      state.prevNums = {
+        remaining: m.remainingINR,
+        budget: m.totalBudgetINR,
+        spent: m.totalSpentINR,
+        daily: m.safeDailyINR
+      };
+
+      const heroRemEl = document.getElementById('hero-remaining');
+      heroRemEl.style.color = m.remainingINR < 0 ? 'var(--accent-coral)' : 'var(--accent-mint)';
+
+      document.getElementById('days-left-chip').textContent = `${m.daysLeft} day${m.daysLeft === 1 ? '' : 's'} left`;
+
+      // Vibe Badge
+      const vibe = document.getElementById('vibe-badge');
+      if (m.remainingINR < 0) {
+        vibe.style.background = 'rgba(255, 92, 138, 0.14)';
+        vibe.style.borderColor = 'rgba(255, 92, 138, 0.35)';
+        vibe.style.color = 'var(--accent-coral)';
+        vibe.innerHTML = `<span class="w-2 h-2 rounded-full animate-pulse" style="background: var(--accent-coral)"></span><span>Budget Stretched!</span>`;
+      } else if (m.spentPct >= 75) {
+        vibe.style.background = 'rgba(255, 181, 71, 0.14)';
+        vibe.style.borderColor = 'rgba(255, 181, 71, 0.35)';
+        vibe.style.color = 'var(--accent-amber)';
+        vibe.innerHTML = `<span class="w-2 h-2 rounded-full animate-pulse" style="background: var(--accent-amber)"></span><span>Watch the Pace</span>`;
+      } else {
+        vibe.style.background = 'rgba(46, 229, 157, 0.14)';
+        vibe.style.borderColor = 'rgba(46, 229, 157, 0.35)';
+        vibe.style.color = 'var(--accent-mint)';
+        vibe.innerHTML = `<span class="w-2 h-2 rounded-full animate-pulse" style="background: var(--accent-mint)"></span><span>Chilling · On Track</span>`;
+      }
+
+      // Main Progress Bar + Glowing Tip
+      const clamped = Math.min(100, Math.max(0, m.spentPct));
+      const bar = document.getElementById('main-progress-bar');
+      const tip = document.getElementById('main-progress-tip');
+      document.getElementById('main-progress-pct').textContent = `${Math.round(m.spentPct)}%`;
+
+      bar.style.width = `${clamped}%`;
+      tip.style.left = `${clamped}%`;
+      tip.style.opacity = clamped > 1 ? '1' : '0';
+
+      if (m.spentPct >= 100) {
+        bar.style.background = 'linear-gradient(90deg, #FF5C8A, #F43F5E)';
+        tip.style.setProperty('--tip-glow', 'rgba(255, 92, 138, 0.9)');
+      } else if (m.spentPct >= 75) {
+        bar.style.background = 'linear-gradient(90deg, #FFB547, #FF5C8A)';
+        tip.style.setProperty('--tip-glow', 'rgba(255, 181, 71, 0.9)');
+      } else {
+        bar.style.background = 'linear-gradient(90deg, #2EE59D, #38BDF8, #8B5CF6)';
+        tip.style.setProperty('--tip-glow', 'rgba(139, 92, 246, 0.9)');
+      }
+    }
+
+    function renderConicBreakdown(m) {
+      const ring = document.getElementById('conic-ring');
+      const legend = document.getElementById('ring-legend');
+      const stacked = document.getElementById('stacked-bar');
+      const centerLabel = document.getElementById('ring-center-label');
+      const centerValue = document.getElementById('ring-center-value');
+
+      document.getElementById('ring-tx-count').textContent = `${state.expenses.length} txn${state.expenses.length === 1 ? '' : 's'}`;
+      centerLabel.textContent = 'Total Spent';
+      centerValue.textContent = formatMoney(m.totalSpentINR);
+
+      if (m.totalSpentINR === 0) {
+        ring.style.background = 'conic-gradient(var(--bg-subtle) 0deg 360deg)';
+        stacked.innerHTML = `<div class="w-full h-full" style="background: var(--bg-subtle)"></div>`;
+        legend.innerHTML = `<p class="text-xs" style="color: var(--text-secondary);">Add expenses to light up your spending ring.</p>`;
+        return;
+      }
+
+      // Build conic-gradient stops
+      let deg = 0;
+      const stops = [];
+      stacked.innerHTML = '';
+      legend.innerHTML = '';
+
+      Object.keys(CATEGORIES).forEach(k => {
+        const share = m.byCat[k].shareOfTotal;
+        const color = getCatHex(k);
+        if (share > 0) {
+          const nextDeg = deg + (share / 100) * 360;
+          stops.push(`${color} ${deg.toFixed(1)}deg ${nextDeg.toFixed(1)}deg`);
+          deg = nextDeg;
+
+          const seg = document.createElement('div');
+          seg.style.width = `${share}%`;
+          seg.style.background = color;
+          seg.className = 'h-full transition-all duration-500';
+          stacked.appendChild(seg);
+        }
+
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.onclick = () => toggleCategoryFilter(k, true);
+        row.className = 'w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs transition-colors hover:bg-white/5';
+        row.innerHTML = `
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${color}; box-shadow: 0 0 8px ${color}80;"></span>
+            <span class="font-semibold">${k}</span>
+          </span>
+          <span class="font-mono-num font-bold">${Math.round(share)}%</span>
+        `;
+        row.addEventListener('mouseenter', () => {
+          centerLabel.textContent = k;
+          centerValue.textContent = formatMoney(m.byCat[k].spentINR);
+        });
+        row.addEventListener('mouseleave', () => {
+          centerLabel.textContent = 'Total Spent';
+          centerValue.textContent = formatMoney(m.totalSpentINR);
+        });
+        legend.appendChild(row);
+      });
+
+      ring.style.background = `conic-gradient(${stops.join(', ')})`;
+    }
+
+    function renderPulseCards(m) {
+      const stage = document.getElementById('pulse-stage');
+
+      // Build 3 dynamic student insights
+      const sortedCats = Object.keys(CATEGORIES).sort((a, b) => m.byCat[b].spentINR - m.byCat[a].spentINR);
+      const topCat = sortedCats[0];
+      const topShare = Math.round(m.byCat[topCat].shareOfTotal);
+      const funLeft = m.byCat.Fun.remainingINR;
+
+      const insights = [
+        {
+          tag: 'Top Spend Alert',
+          color: getCatHex(topCat),
+          title: state.expenses.length ? `${topCat} leads at ${topShare}%` : 'Clean Slate!',
+          desc: state.expenses.length
+            ? `${topCat} is your highest spending category (${formatMoney(m.byCat[topCat].spentINR)}). Keep small daily buys in check.`
+            : 'Log your first campus purchase to unlock live category insights.'
+        },
+        {
+          tag: 'Daily Pace',
+          color: 'var(--accent-mint)',
+          title: `${formatMoney(m.safeDailyINR)} / day safe`,
+          desc: m.remainingINR >= 0
+            ? `With ${m.daysLeft} days left this month, staying under this daily cap keeps you stress-free.`
+            : `You are over budget by ${formatMoney(Math.abs(m.remainingINR))}. Pause non-essentials for a few days!`
+        },
+        {
+          tag: 'Weekend Fun Radar',
+          color: 'var(--accent-coral)',
+          title: funLeft >= 0 ? `${formatMoney(funLeft)} left for Fun` : `Fun over by ${formatMoney(Math.abs(funLeft))}`,
+          desc: funLeft >= 0
+            ? `Plenty of room for a movie night or cafe hangout without touching your Study budget.`
+            : `Your Fun wallet is tapped out — try a free campus event this weekend!`
+        }
+      ];
+
+      stage.innerHTML = insights.map((item, idx) => {
+        const diff = (idx - state.pulseActiveIndex + 3) % 3;
+        const pos = diff === 0 ? 'center' : diff === 1 ? 'right' : 'left';
+        return `
+          <div class="pulse-card" data-pos="${pos}" onclick="setPulseIndex(${idx})">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+                style="background: var(--bg-subtle); color: ${item.color};">
+                ${item.tag}
+              </span>
+              <span class="text-[11px] font-mono-num" style="color: var(--text-muted);">0${idx + 1}/03</span>
+            </div>
+            <h3 class="font-display font-bold text-lg leading-snug">${item.title}</h3>
+            <p class="text-xs mt-1.5 leading-relaxed" style="color: var(--text-secondary);">${item.desc}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCategoryCards(m, pulseCategory) {
+      const grid = document.getElementById('category-grid');
+      const clearBtn = document.getElementById('clear-cat-filter-btn');
+      clearBtn.classList.toggle('hidden', state.activeFilter === 'All');
+
+      grid.innerHTML = Object.keys(CATEGORIES).map(k => {
+        const cat = CATEGORIES[k];
+        const d = m.byCat[k];
+        const color = getCatHex(k);
+        const isOver = d.remainingINR < 0;
+        const barW = Math.min(100, Math.max(0, d.pctOfAlloc));
+        const isActive = state.activeFilter === k;
+        const isPulsing = pulseCategory === k;
+
+        return `
+          <div onclick="toggleCategoryFilter('${k}', true)" role="button" tabindex="0"
+            class="glass-card glass-card-interactive p-5 cursor-pointer select-none ${isPulsing ? 'cat-pulse' : ''}"
+            style="${isActive ? `border-color: ${color}; box-shadow: 0 0 0 1px ${color}, var(--shadow-card);` : ''}">
+            <div class="flex items-start justify-between gap-2 mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                  style="background: ${cat.tint}; color: ${color}; box-shadow: 0 0 20px -4px ${color}66;">
+                  ${cat.icon}
+                </div>
+                <div>
+                  <h3 class="font-display font-bold text-base">${cat.name}</h3>
+                  <p class="font-mono-num text-[11px]" style="color: var(--text-secondary);">Cap: ${formatMoney(d.allocatedINR)}</p>
+                </div>
+              </div>
+              <span class="font-mono-num text-xs font-bold px-2 py-0.5 rounded-full"
+                style="background: ${isOver ? 'rgba(255, 92, 138, 0.16)' : 'var(--bg-subtle)'}; color: ${isOver ? 'var(--accent-coral)' : 'var(--text-primary)'};">
+                ${Math.round(d.pctOfAlloc)}%
+              </span>
+            </div>
+
+            <div class="progress-track h-2 w-full mb-3.5">
+              <div class="progress-fill" style="width:${barW}%; background:${isOver ? 'var(--accent-coral)' : color};"></div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs font-mono-num">
+              <span style="color: var(--text-secondary);">Spent <strong style="color: var(--text-primary);">${formatMoney(d.spentINR)}</strong></span>
+              <span class="font-bold" style="color: ${isOver ? 'var(--accent-coral)' : 'var(--accent-mint)'};">
+                ${isOver ? `Over ${formatMoney(Math.abs(d.remainingINR))}` : `${formatMoney(d.remainingINR)} left`}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderQuickPresets() {
+      const el = document.getElementById('quick-presets');
+      el.innerHTML = QUICK_PRESETS.map((p, i) => `
+        <button type="button" onclick="applyPreset(${i})"
+          class="btn-tactile inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border"
+          style="background: var(--bg-subtle); border-color: var(--border-subtle); color: var(--text-primary);">
+          <span>${p.name}</span>
+          <span class="font-mono-num" style="color: var(--accent-mint);">${formatMoney(p.amountINR)}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderFormCategorySelector() {
+      const el = document.getElementById('category-selector');
+      el.innerHTML = Object.keys(CATEGORIES).map(k => {
+        const cat = CATEGORIES[k];
+        const color = getCatHex(k);
+        const sel = state.selectedFormCategory === k;
+        return `
+          <button type="button" onclick="selectFormCategory('${k}')" role="radio" aria-checked="${sel}"
+            class="btn-tactile flex items-center gap-2.5 p-2.5 rounded-xl border text-left"
+            style="background: ${sel ? cat.tint : 'var(--bg-subtle)'}; border-color: ${sel ? color : 'var(--border-subtle)'}; box-shadow: ${sel ? `0 0 18px -6px ${color}` : 'none'};">
+            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+              style="background: ${cat.tint}; color: ${color};">
+              ${cat.icon}
+            </span>
+            <span class="text-xs font-bold">${cat.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderFilterPills() {
+      const el = document.getElementById('filter-pills');
+      const keys = ['All', ...Object.keys(CATEGORIES)];
+      el.innerHTML = keys.map(k => {
+        const count = k === 'All' ? state.expenses.length : state.expenses.filter(e => e.category === k).length;
+        const active = state.activeFilter === k;
+        return `
+          <button type="button" onclick="setFilter('${k}')" role="tab" aria-selected="${active}"
+            class="btn-tactile inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border"
+            style="background: ${active ? 'var(--accent-violet)' : 'var(--bg-subtle)'}; border-color: ${active ? 'var(--accent-violet)' : 'var(--border-subtle)'}; color: ${active ? '#FFFFFF' : 'var(--text-secondary)'};">
+            <span>${k}</span>
+            <span class="font-mono-num px-1.5 py-0.5 rounded-full text-[10px] font-bold"
+              style="background: ${active ? 'rgba(255,255,255,0.22)' : 'rgba(128,128,128,0.16)'};">
+              ${count}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderExpenseList() {
+      const listEl = document.getElementById('expense-list');
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const filtered = state.expenses.filter(e => {
+        const matchCat = state.activeFilter === 'All' || e.category === state.activeFilter;
+        const matchQ = !q || e.name.toLowerCase().includes(q) || e.category.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const sum = filtered.reduce((s, e) => s + e.amountINR, 0);
+      document.getElementById('filtered-total-pill').textContent = `Showing: ${formatMoney(sum)}`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-12 px-4 text-center flex flex-col items-center justify-center">
+            <div class="w-16 h-16 rounded-3xl border flex items-center justify-center mb-3.5"
+              style="background: var(--bg-subtle); border-color: var(--border-subtle); color: var(--text-muted);">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /><line x1="8" y1="11" x2="14" y2="11" />
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-base">No matching expenses</h3>
+            <p class="text-xs mt-1 max-w-xs" style="color: var(--text-secondary);">
+              Try clearing your filter or search query, or add a new student expense on the left.
+            </p>
+            <button type="button" onclick="clearSearchAndFilter()"
+              class="btn-tactile mt-4 px-4 py-2 rounded-xl text-xs font-bold"
+              style="background: rgba(139, 92, 246, 0.16); color: var(--accent-violet);">
+              Clear Filter
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(exp => {
+        const cat = CATEGORIES[exp.category];
+        const color = getCatHex(exp.category);
+        const isNew = exp.id === state.lastAddedId;
+        return `
+          <div id="row-${exp.id}" class="group flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition-all ${isNew ? 'tx-new' : ''}"
+            style="background: var(--bg-subtle); border-color: transparent;">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style="background: ${cat.tint}; color: ${color};">
+                ${cat.icon}
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-bold truncate">${escapeHTML(exp.name)}</p>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md" style="background:${cat.tint}; color:${color};">
+                    ${cat.name}
+                  </span>
+                  <span class="text-xs" style="color: var(--text-secondary);">${formatDisplayDate(exp.date)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="font-mono-num font-bold text-sm sm:text-base">-${formatMoney(exp.amountINR)}</span>
+              <button type="button" onclick="deleteExpense('${exp.id}')" title="Delete expense" aria-label="Delete ${escapeHTML(exp.name)}"
+                class="w-8 h-8 rounded-lg flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-all hover:bg-rose-500/15"
+                style="color: var(--accent-coral);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      state.lastAddedId = null;
+    }
+
+    function renderChromeUI() {
+      const sym = CURRENCY_CONFIG[state.currency].symbol;
+      document.getElementById('form-currency-prefix').textContent = sym;
+      document.getElementById('modal-currency-prefix').textContent = sym;
+
+      const btnInr = document.getElementById('btn-inr');
+      const btnUsd = document.getElementById('btn-usd');
+      const activeStyle = 'background: var(--accent-violet); color: #FFFFFF;';
+      const idleStyle = 'background: transparent; color: var(--text-secondary);';
+      btnInr.style.cssText = state.currency === 'INR' ? activeStyle : idleStyle;
+      btnUsd.style.cssText = state.currency === 'USD' ? activeStyle : idleStyle;
+
+      const themeIcon = document.getElementById('theme-icon');
+      themeIcon.innerHTML = state.theme === 'dark'
+        ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`
+        : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+    }
+
+    function escapeHTML(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. INTERACTIVE HANDLERS
+    // -------------------------------------------------------------------------
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      renderAll();
+      showToast(state.theme === 'dark' ? 'Midnight Aurora theme active' : 'Warm Editorial Cream theme active', 'info');
+    }
+
+    function setCurrency(curr) {
+      if (state.currency === curr) return;
+      state.currency = curr;
+      renderAll();
+      showToast(`Switched to ${curr} (${CURRENCY_CONFIG[curr].symbol})`, 'info');
+    }
+
+    function setPulseIndex(idx) {
+      state.pulseActiveIndex = idx;
+      renderPulseCards(computeMetrics());
+    }
+
+    function rotatePulse(dir) {
+      state.pulseActiveIndex = (state.pulseActiveIndex + dir + 3) % 3;
+      renderPulseCards(computeMetrics());
+    }
+
+    function selectFormCategory(k) {
+      state.selectedFormCategory = k;
+      renderFormCategorySelector();
+    }
+
+    function applyPreset(idx) {
+      const p = QUICK_PRESETS[idx];
+      document.getElementById('exp-name').value = p.name;
+      document.getElementById('exp-amount').value = toDisplayVal(p.amountINR);
+      state.selectedFormCategory = p.category;
+      clearFormErrors();
+      renderFormCategorySelector();
+      document.getElementById('exp-amount').focus();
+    }
+
+    function setFilter(k) {
+      state.activeFilter = k;
+      renderAll();
+    }
+
+    function toggleCategoryFilter(k, scrollToList = false) {
+      state.activeFilter = state.activeFilter === k ? 'All' : k;
+      renderAll();
+      if (scrollToList && state.activeFilter !== 'All') {
+        document.getElementById('workspace-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function clearSearchAndFilter() {
+      state.activeFilter = 'All';
+      state.searchQuery = '';
+      document.getElementById('search-input').value = '';
+      renderAll();
+    }
+
+    function deleteExpense(id) {
+      const idx = state.expenses.findIndex(e => e.id === id);
+      if (idx === -1) return;
+      const target = state.expenses[idx];
+      const row = document.getElementById(`row-${id}`);
+      if (row) row.classList.add('tx-removing');
+
+      setTimeout(() => {
+        state.expenses.splice(idx, 1);
+        state.lastDeleted = { item: target, index: idx };
+        renderAll(target.category);
+        showToast(`Deleted "${target.name}"`, 'info', () => {
+          if (state.lastDeleted) {
+            state.expenses.splice(state.lastDeleted.index, 0, state.lastDeleted.item);
+            state.lastAddedId = state.lastDeleted.item.id;
+            const restoredCat = state.lastDeleted.item.category;
+            state.lastDeleted = null;
+            renderAll(restoredCat);
+            showToast('Expense restored!', 'success');
+          }
+        });
+      }, 240);
+    }
+
+    function resetDemo() {
+      state.allocationsINR = { Food: 3500, Travel: 2000, Study: 2500, Fun: 2000 };
+      state.expenses = getInitialExpenses();
+      state.activeFilter = 'All';
+      state.searchQuery = '';
+      state.selectedFormCategory = 'Food';
+      document.getElementById('search-input').value = '';
+      document.getElementById('expense-form').reset();
+      document.getElementById('exp-date').value = getRelativeDate(0);
+      clearFormErrors();
+      renderAll();
+      showToast('Demo data restored', 'info');
+    }
+
+    // Form Validation & Submit
+    function clearFormErrors() {
+      ['err-name', 'err-amount', 'err-date'].forEach(id => {
+        const el = document.getElementById(id);
+        el.textContent = '';
+        el.classList.add('hidden');
+      });
+      ['exp-name', 'exp-amount', 'exp-date'].forEach(id => {
+        const el = document.getElementById(id);
+        el.style.borderColor = '';
+        el.classList.remove('shake-error');
+      });
+    }
+
+    function triggerError(inputId, errId, msg) {
+      const input = document.getElementById(inputId);
+      const err = document.getElementById(errId);
+      err.textContent = msg;
+      err.classList.remove('hidden');
+      input.style.borderColor = 'var(--accent-coral)';
+      input.classList.remove('shake-error');
+      void input.offsetWidth;
+      input.classList.add('shake-error');
+    }
+
+    document.getElementById('expense-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      clearFormErrors();
+
+      const nameVal = document.getElementById('exp-name').value.trim();
+      const amountRaw = document.getElementById('exp-amount').value.trim();
+      const amountNum = parseFloat(amountRaw);
+      const dateVal = document.getElementById('exp-date').value;
+
+      let bad = false;
+      if (!nameVal) { triggerError('exp-name', 'err-name', 'Enter an expense name.'); bad = true; }
+      if (!amountRaw || isNaN(amountNum) || amountNum <= 0) { triggerError('exp-amount', 'err-amount', 'Enter an amount > 0.'); bad = true; }
+      if (!dateVal) { triggerError('exp-date', 'err-date', 'Pick a valid date.'); bad = true; }
+      if (bad) { showToast('Please fix the highlighted fields', 'error'); return; }
+
+      const amountINR = amountNum / CURRENCY_CONFIG[state.currency].rate;
+      const newTx = {
+        id: 'tx-' + Date.now(),
+        name: nameVal,
+        category: state.selectedFormCategory,
+        amountINR,
+        date: dateVal
+      };
+
+      state.expenses.unshift(newTx);
+      state.lastAddedId = newTx.id;
+
+      document.getElementById('exp-name').value = '';
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('exp-date').value = getRelativeDate(0);
+
+      spawnConfetti(document.getElementById('btn-submit-expense'));
+      renderAll(newTx.category);
+
+      const m = computeMetrics();
+      if (m.byCat[newTx.category].remainingINR < 0) {
+        showToast(`Heads up! ${newTx.category} is now over budget.`, 'warning');
+      } else {
+        showToast(`Added ${formatMoney(amountINR)} for ${newTx.name}`, 'success');
+      }
+    });
+
+    // Live Search
+    document.getElementById('search-input').addEventListener('input', function (e) {
+      state.searchQuery = e.target.value;
+      renderExpenseList();
+    });
+
+    // Edit Budget Modal
+    function openBudgetModal() {
+      const modal = document.getElementById('budget-modal');
+      document.getElementById('err-budget').classList.add('hidden');
+      document.getElementById('modal-budget-total').value = toDisplayVal(getTotalBudgetINR());
+      Object.keys(CATEGORIES).forEach(k => {
+        document.getElementById(`alloc-${k}`).value = toDisplayVal(state.allocationsINR[k]);
+      });
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBudgetModal() {
+      const modal = document.getElementById('budget-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Proportionally scale categories when total is edited
+    document.getElementById('modal-budget-total').addEventListener('input', function (e) {
+      const total = parseFloat(e.target.value);
+      if (isNaN(total) || total <= 0) return;
+      const ratios = { Food: 0.35, Travel: 0.20, Study: 0.25, Fun: 0.20 };
+      Object.keys(ratios).forEach(k => {
+        const v = state.currency === 'INR' ? Math.round(total * ratios[k]) : Math.round(total * ratios[k] * 100) / 100;
+        document.getElementById(`alloc-${k}`).value = v;
+      });
+    });
+
+    // Update total when any individual category allocation is edited
+    Object.keys(CATEGORIES).forEach(k => {
+      document.getElementById(`alloc-${k}`).addEventListener('input', () => {
+        const sum = Object.keys(CATEGORIES).reduce((s, key) => s + (parseFloat(document.getElementById(`alloc-${key}`).value) || 0), 0);
+        document.getElementById('modal-budget-total').value = state.currency === 'INR' ? Math.round(sum) : Math.round(sum * 100) / 100;
+      });
+    });
+
+    document.getElementById('budget-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const rate = CURRENCY_CONFIG[state.currency].rate;
+      const newAllocs = {};
+      let sum = 0;
+      for (const k of Object.keys(CATEGORIES)) {
+        const val = parseFloat(document.getElementById(`alloc-${k}`).value);
+        if (isNaN(val) || val < 0) {
+          const err = document.getElementById('err-budget');
+          err.textContent = 'All category budgets must be valid numbers (0 or more).';
+          err.classList.remove('hidden');
+          return;
+        }
+        newAllocs[k] = val / rate;
+        sum += val;
+      }
+      if (sum <= 0) {
+        const err = document.getElementById('err-budget');
+        err.textContent = 'Total monthly budget must be greater than 0.';
+        err.classList.remove('hidden');
+        return;
+      }
+      state.allocationsINR = newAllocs;
+      closeBudgetModal();
+      renderAll();
+      showToast(`Monthly budget updated to ${formatMoney(getTotalBudgetINR())}`, 'success');
+    });
+
+    document.getElementById('budget-modal').addEventListener('click', e => {
+      if (e.target.id === 'budget-modal') closeBudgetModal();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeBudgetModal();
+    });
+
+    // -------------------------------------------------------------------------
+    // 7. 3D MOUSE-TILT & SPOTLIGHT ON HERO CARD
+    // -------------------------------------------------------------------------
+    function initHeroTilt() {
+      const card = document.getElementById('hero-tilt-card');
+      card.addEventListener('mousemove', e => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const rx = ((y / rect.height) - 0.5) * -7;
+        const ry = ((x / rect.width) - 0.5) * 7;
+        card.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+        card.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+        card.style.setProperty('--mx', `${x}px`);
+        card.style.setProperty('--my', `${y}px`);
+        card.style.setProperty('--spot-opacity', '1');
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.setProperty('--rx', '0deg');
+        card.style.setProperty('--ry', '0deg');
+        card.style.setProperty('--spot-opacity', '0.65');
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. INITIALIZATION
+    // -------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      const now = new Date();
+      const hr = now.getHours();
+      document.getElementById('time-greeting-pill').textContent =
+        hr < 12 ? 'Good Morning' : hr < 17 ? 'Good Afternoon' : 'Good Evening';
+      document.getElementById('current-month-label').textContent = now.toLocaleDateString('en-US', {
+        month: 'long',
+        year: 'numeric'
+      });
+      document.getElementById('exp-date').value = getRelativeDate(0);
+
+      initHeroTilt();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
